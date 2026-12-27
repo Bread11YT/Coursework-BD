@@ -24,6 +24,21 @@
 
 ## Варианты развертывания и хостинга
 
+### Cloudflare Workers + Static Assets + D1 (опубликовано)
+
+Сайт и REST API развернуты на **Cloudflare Workers** с базой данных **Cloudflare D1**:
+
+- **Рабочий URL сайта:** `https://pixel-club.dan8lggflowersyt.workers.dev`
+- **Файлы конфигурации:** `cloudflare/wrangler.jsonc`, `cloudflare/worker.js`, `cloudflare/schema.sql`
+- **Статика:** отдается из папки `docs/` через binding `ASSETS`; `/config.js` и `/api` обслуживаются Worker-ом с подключением к базе D1 `computer-club` (`e4ca9b80-7dea-40b0-bfa1-3a0164ec28d5`).
+
+Для повторного локального или ручного деплоя через Wrangler:
+```bash
+npx wrangler d1 execute computer-club --remote --file=cloudflare/schema.sql --config cloudflare/wrangler.jsonc
+npx wrangler secret put AUTH_SECRET --config cloudflare/wrangler.jsonc
+npx wrangler deploy --config cloudflare/wrangler.jsonc
+```
+
 ### 0. GitHub Pages + Google Таблицы (без своего сервера)
 
 В папке `docs/` размещена статическая версия сайта для **GitHub Pages**, а в файле `gas/Code.gs` — серверный скрипт **Google Apps Script**, работающий с вашей Google Таблицей (8 листов по схеме курсовой: `зоны`, `тарифы`, `должностьсотрудников`, `сотрудники`, `клиенты`, `users`, `basket`, `брони`):
