@@ -41,6 +41,13 @@
     <section class="body_form">
         <div class="form-card">
             <h1 class="signup_head">Вход на сайт</h1>
+            <div class="demo-box">
+                <p class="demo-box-title">Быстрый тест для показа</p>
+                <div class="demo-actions">
+                    <button type="button" id="demo-fill-login-btn" class="btn-demo">Подставить тестовый логин</button>
+                    <button type="button" id="demo-instant-login-btn" class="btn-demo">Войти сразу (авто)</button>
+                </div>
+            </div>
             <div id="login-alert" class="form-alert" hidden role="alert"></div>
             <form id="login-form" class="app-form" novalidate>
                 <div class="field">
@@ -117,6 +124,47 @@ document.addEventListener('DOMContentLoaded', async () => {
     const form = document.getElementById('login-form');
     const alertBox = document.getElementById('login-alert');
     const btn = document.getElementById('login-submit-btn');
+
+    document.getElementById('demo-fill-login-btn')?.addEventListener('click', async (e) => {
+        const fillBtn = e.currentTarget;
+        alertBox.hidden = true;
+        fillBtn.disabled = true;
+        try {
+            let creds = window.ClubDemo.getDemoCreds();
+            if (!creds) {
+                creds = window.ClubDemo.generateCreds();
+            }
+            const reg = await callApi('register', creds, 'POST');
+            if (!reg.ok && !String(reg.error || '').includes('уже зарегистрирован')) {
+                throw new Error(reg.error || 'Не удалось создать тестовый аккаунт');
+            }
+            const userInput = document.getElementById('login-username');
+            const passInput = document.getElementById('login-password');
+            userInput.value = creds.login;
+            passInput.value = creds.password;
+            window.ClubFormValidation.syncField(userInput);
+            window.ClubFormValidation.syncField(passInput);
+        } catch (err) {
+            alertBox.textContent = err.message;
+            alertBox.hidden = false;
+        } finally {
+            fillBtn.disabled = false;
+        }
+    });
+
+    document.getElementById('demo-instant-login-btn')?.addEventListener('click', async (e) => {
+        const instantBtn = e.currentTarget;
+        alertBox.hidden = true;
+        instantBtn.disabled = true;
+        try {
+            await window.ClubDemo.ensureDemoLogin();
+            window.location.href = 'index.html';
+        } catch (err) {
+            alertBox.textContent = err.message;
+            alertBox.hidden = false;
+            instantBtn.disabled = false;
+        }
+    });
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();

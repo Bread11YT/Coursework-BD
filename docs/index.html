@@ -69,6 +69,16 @@
             </form>
         </div>
     </section>
+
+    <section class="sheets-panel" aria-labelledby="demo-panel-heading">
+        <h2 id="demo-panel-heading" class="sheets-panel-title">Быстрый тест для демонстрации</h2>
+        <p id="demo-panel-status" class="hint">Готовые сценарии в 1 клик для проверки работы базы данных без ручного ввода.</p>
+        <div class="demo-actions">
+            <button type="button" id="demo-auto-login-btn" class="btn-demo">Тестовый вход (создать и войти)</button>
+            <button type="button" id="demo-fill-basket-btn" class="btn-demo">Добавить 2 тарифа в корзину</button>
+            <button type="button" id="demo-oneclick-booking-btn" class="btn-demo">Оформить демо-бронь в 1 клик</button>
+        </div>
+    </section>
 </main>
 
 <footer class="site-footer">
@@ -147,6 +157,45 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateSheetsBanner(true);
         authBox.textContent = 'Не удалось загрузить данные: ' + err.message;
     }
+
+    const demoStatus = document.getElementById('demo-panel-status');
+    document.getElementById('demo-auto-login-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+            const u = await window.ClubDemo.ensureDemoLogin();
+            renderAuth(u);
+            if (demoStatus) demoStatus.textContent = `Выполнен тестовый вход под пользователем ${u.login}.`;
+        } catch (err) {
+            if (demoStatus) demoStatus.textContent = 'Ошибка тестового входа: ' + err.message;
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    document.getElementById('demo-fill-basket-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+            await window.ClubDemo.quickAddTariffs(2);
+            window.location.href = 'basket.html';
+        } catch (err) {
+            if (demoStatus) demoStatus.textContent = 'Ошибка добавления тарифов: ' + err.message;
+            btn.disabled = false;
+        }
+    });
+
+    document.getElementById('demo-oneclick-booking-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+            await window.ClubDemo.quickCreateBooking();
+            window.location.href = 'bookings.html';
+        } catch (err) {
+            if (demoStatus) demoStatus.textContent = 'Ошибка демо-брони: ' + err.message;
+            btn.disabled = false;
+        }
+    });
 });
 </script>
 </body>

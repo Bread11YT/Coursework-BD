@@ -41,6 +41,14 @@
     <section id="order-section" class="body_form">
         <div class="form-card">
             <h1 class="signup_head">Данные клиента</h1>
+            <div class="demo-box" aria-label="Быстрое заполнение для демонстрации">
+                <p class="demo-box-title">Быстрый тест для показа</p>
+                <p class="demo-box-hint">Подставляет тестовые ФИО, телефон, почту, дату рождения и время игры (+1 час). Повторное нажатие меняет профиль.</p>
+                <div class="demo-actions">
+                    <button type="button" id="demo-fill-order-btn" class="btn-demo">Заполнить тестовыми данными</button>
+                    <button type="button" id="demo-quick-submit-btn" class="btn-demo">Заполнить и забронировать</button>
+                </div>
+            </div>
             <div id="order-alert" class="form-alert" hidden role="alert"></div>
             <form id="order-form" class="app-form" novalidate>
                 <div class="field">
@@ -168,9 +176,23 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="message-card">
                     <h1>Корзина пуста</h1>
                     <p>Чтобы оформить бронь, сначала добавьте хотя бы один тариф из каталога.</p>
-                    <p class="message-actions"><a class="btn-primary" href="tariffs.html">Перейти к тарифам</a></p>
+                    <div class="message-actions">
+                        <a class="btn-primary" href="tariffs.html">Перейти к тарифам</a>
+                        <button type="button" id="demo-empty-add-btn" class="btn-demo">Быстрый тест: добавить тариф</button>
+                    </div>
                 </div>
             `;
+            document.getElementById('demo-empty-add-btn')?.addEventListener('click', async (e) => {
+                const b = e.currentTarget;
+                b.disabled = true;
+                try {
+                    await window.ClubDemo.quickAddTariffs(1);
+                    window.location.reload();
+                } catch (err) {
+                    alert(err.message);
+                    b.disabled = false;
+                }
+            });
             return;
         }
 
@@ -185,6 +207,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         alertBox.textContent = err.message;
         alertBox.hidden = false;
     }
+
+    document.getElementById('demo-fill-order-btn')?.addEventListener('click', () => {
+        alertBox.hidden = true;
+        window.ClubDemo.fillOrderForm(form);
+    });
+
+    document.getElementById('demo-quick-submit-btn')?.addEventListener('click', () => {
+        alertBox.hidden = true;
+        window.ClubDemo.fillOrderForm(form);
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        }
+    });
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();

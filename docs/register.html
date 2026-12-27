@@ -41,6 +41,12 @@
     <section class="body_form">
         <div class="form-card">
             <h1 class="signup_head">Регистрация</h1>
+            <div class="demo-box">
+                <p class="demo-box-title">Быстрый тест для показа</p>
+                <div class="demo-actions">
+                    <button type="button" id="demo-fill-reg-btn" class="btn-demo">Заполнить тестовый логин и пароль</button>
+                </div>
+            </div>
             <div id="reg-alert" class="form-alert" hidden role="alert"></div>
             <form id="register-form" class="app-form" novalidate>
                 <div class="field">
@@ -122,6 +128,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const form = document.getElementById('register-form');
     const alertBox = document.getElementById('reg-alert');
     const btn = document.getElementById('reg-submit-btn');
+
+    document.getElementById('demo-fill-reg-btn')?.addEventListener('click', () => {
+        alertBox.hidden = true;
+        const creds = window.ClubDemo.generateCreds();
+        const loginInput = document.getElementById('reg-login');
+        const passInput = document.getElementById('reg-password');
+        loginInput.value = creds.login;
+        passInput.value = creds.password;
+        window.ClubFormValidation.syncField(loginInput);
+        window.ClubFormValidation.syncField(passInput);
+    });
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();

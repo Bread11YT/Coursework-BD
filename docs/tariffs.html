@@ -41,6 +41,9 @@
     <section class="body_form">
         <h1 id="tariffs-caption" class="signup_head">Игровые зоны</h1>
         <nav id="zone-filter" class="zone-filter" aria-label="Фильтр тарифов по игровым зонам"></nav>
+        <div class="demo-toolbar">
+            <button type="button" id="demo-quick-tariffs-btn" class="btn-demo">Быстрый тест: добавить 2 тарифа и оформить бронь</button>
+        </div>
     </section>
 
     <div id="tariffs-content">
@@ -59,6 +62,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     const activeZone = Number(params.get('zone') || 0);
     const filterNav = document.getElementById('zone-filter');
     const contentBox = document.getElementById('tariffs-content');
+
+    document.getElementById('demo-quick-tariffs-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+            await window.ClubDemo.quickAddTariffs(2);
+            window.location.href = 'orderform.html';
+        } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+        }
+    });
 
     try {
         const data = await callApi('bootstrap', { zone: activeZone }, 'GET');

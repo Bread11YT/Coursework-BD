@@ -180,6 +180,11 @@
                 return false;
             }
             return true;
+        },
+        syncField(ctrl) {
+            if (!ctrl) return;
+            if (!supportsUserInvalid) ctrl.classList.remove('user-invalid-fallback');
+            syncAria(ctrl);
         }
     };
 
@@ -192,5 +197,139 @@
     window.updateHeaderBasketCount = (count) => {
         const link = document.querySelector('#nav-basket-link');
         if (link) link.textContent = `Корзина (${count})`;
+    };
+
+    // 4. Вспомогательные функции быстрого заполнения и демо-тестов для показа
+    const DEMO_PROFILES = [
+        { fio: 'Иванов Иван Иванович', phone: '+7 (999) 123-45-67', email: 'ivanov.test@example.com', birthday: '2002-05-14' },
+        { fio: 'Смирнова Анна Сергеевна', phone: '+7 (916) 555-32-10', email: 'smirnova.demo@example.com', birthday: '2003-09-21' },
+        { fio: 'Кузнецов Дмитрий Алексеевич', phone: '+7 (903) 741-85-20', email: 'kuznetsov.club@example.com', birthday: '2001-11-03' },
+        { fio: 'Петрова Екатерина Олеговна', phone: '+7 (925) 480-19-74', email: 'petrova.pixel@example.com', birthday: '2004-02-28' }
+    ];
+    const DEMO_CREDS_KEY = 'pixel_demo_creds';
+    const DEMO_PROFILE_IDX_KEY = 'pixel_demo_profile_idx';
+
+    const toLocalDateTimeValue = (date) => {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    };
+
+    window.ClubDemo = {
+        nextProfile() {
+            let idx = Number(sessionStorage.getItem(DEMO_PROFILE_IDX_KEY) || 0);
+            const profile = DEMO_PROFILES[idx % DEMO_PROFILES.length];
+            sessionStorage.setItem(DEMO_PROFILE_IDX_KEY, String((idx + 1) % DEMO_PROFILES.length));
+            return profile;
+        },
+        fillOrderForm(form) {
+            if (!form) return null;
+            const profile = this.nextProfile();
+            const startValue = toLocalDateTimeValue(new Date(Date.now() + 3600000));
+            const values = {
+                'order-fio': profile.fio,
+                'order-phone': profile.phone,
+                'order-email': profile.email,
+                'order-birthday': profile.birthday,
+                'order-start': startValue
+            };
+            Object.entries(values).forEach(([id, val]) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.setCustomValidity('');
+                el.value = val;
+                window.ClubFormValidation.syncField(el);
+            });
+            return { ...profile, start: startValue };
+        },
+        saveDemoCreds(login, password) {
+            try {
+                localStorage.setItem(DEMO_CREDS_KEY, JSON.stringify({ login, password }));
+            } catch (_) {}
+        },
+        getDemoCreds() {
+            try {
+                const raw = localStorage.getItem(DEMO_CREDS_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                return null;
+            }
+        },
+        generateCreds() {
+            const suffix = String(Math.floor(1000 + Math.random() * 9000));
+            const creds = { login: `demo_${suffix}`, password: `pass${suffix}` };
+            this.saveDemoCreds(creds.login, creds.password);
+            return creds;
+        },
+        async ensureDemoLogin() {
+            const { callApi, saveSession, getStoredUser } = window.ClubApi;
+            const existing = getStoredUser();
+            if (existing) return existing;
+
+            let creds = this.getDemoCreds();
+            if (creds) {
+                const tryLogin = await callApi('login', creds, 'POST');
+                if (tryLogin.ok && tryLogin.authToken) {
+                    saveSession(tryLogin.authToken, tryLogin.user);
+                    return tryLogin.user;
+                }
+            }
+
+            creds = this.generateCreds();
+            const regRes = await callApi('register', creds, 'POST');
+            if (!regRes.ok) throw new Error(regRes.error || 'Не удалось создать тестовый аккаунт');
+            const loginRes = await callApi('login', creds, 'POST');
+            if (!loginRes.ok) throw new Error(loginRes.error || 'Не удалось выполнить вход');
+            saveSession(loginRes.authToken, loginRes.user);
+            return loginRes.user;
+        },
+        async quickAddTariffs(count = 2) {
+            const { callApi } = window.ClubApi;
+            const res = await callApi('tariffs', { zone: 0 }, 'GET');
+            const tariffs = res.tariffs || [];
+            if (!tariffs.length) throw new Error('В базе нет доступных тарифов');
+
+            // Подбираем тарифы по разным зонам, чтобы демонстрация выглядела нагляднее
+            const picked = [];
+            const usedZones = new Set();
+            for (const t of tariffs) {
+                if (picked.length >= count) break;
+                if (!usedZones.has(t.КодЗоны)) {
+                    picked.push(t);
+                    usedZones.add(t.КодЗоны);
+                }
+            }
+            for (const t of tariffs) {
+                if (picked.length >= count) break;
+                if (!picked.includes(t)) picked.push(t);
+            }
+
+            let basketCount = 0;
+            for (const t of picked) {
+                const addRes = await callApi('addToBasket', { tariffId: Number(t.КодТарифа) }, 'POST');
+                if (!addRes.ok) throw new Error(addRes.error || 'Ошибка добавления в корзину');
+                basketCount = Number(addRes.basketCount || picked.length);
+            }
+            window.updateHeaderBasketCount(basketCount);
+            return picked;
+        },
+        async quickCreateBooking() {
+            const { callApi } = window.ClubApi;
+            const basketRes = await callApi('basket', {}, 'GET');
+            if (!basketRes.basket || basketRes.basket.length === 0) {
+                await this.quickAddTariffs(1);
+            }
+            const profile = this.nextProfile();
+            const start = toLocalDateTimeValue(new Date(Date.now() + 3600000));
+            const orderRes = await callApi('createOrder', {
+                fio: profile.fio,
+                phone: profile.phone,
+                email: profile.email,
+                birthday: profile.birthday,
+                start
+            }, 'POST');
+            if (!orderRes.ok) throw new Error(orderRes.error || 'Не удалось оформить демо-бронь');
+            window.updateHeaderBasketCount(0);
+            return orderRes;
+        }
     };
 })();
