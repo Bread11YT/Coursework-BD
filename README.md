@@ -2,6 +2,8 @@
 
 Веб-приложение по курсовой работе «Проектирование базы данных для компьютерного клуба» (PHP 8 + MySQL 8.0 + HTML5 + CSS3).
 
+**Рабочий сайт:** [https://pixel-club.dan8lggflowersyt.workers.dev/](https://pixel-club.dan8lggflowersyt.workers.dev/)
+
 ## Возможности
 
 - **Главная страница** (`index.php`) — информация о клубе, игровые зоны, статус авторизации, контактный телефон.
@@ -28,7 +30,7 @@
 
 Сайт и REST API развернуты на **Cloudflare Workers** с базой данных **Cloudflare D1**:
 
-- **Рабочий URL сайта:** `https://pixel-club.dan8lggflowersyt.workers.dev`
+- **Рабочий URL сайта:** [https://pixel-club.dan8lggflowersyt.workers.dev/](https://pixel-club.dan8lggflowersyt.workers.dev/)
 - **Файлы конфигурации:** `cloudflare/wrangler.jsonc`, `cloudflare/worker.js`, `cloudflare/schema.sql`
 - **Статика:** отдается из папки `docs/` через binding `ASSETS`; `/config.js` и `/api` обслуживаются Worker-ом с подключением к базе D1 `computer-club` (`e4ca9b80-7dea-40b0-bfa1-3a0164ec28d5`).
 
