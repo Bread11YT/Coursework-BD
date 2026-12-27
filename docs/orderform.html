@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оформление брони — Компьютерный клуб «Пиксель»</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="config.js" defer></script>
+    <script src="api.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+    <div class="topfon" aria-hidden="true"></div>
+    <nav class="site-nav" aria-label="Основная навигация">
+        <div class="nav-inner">
+            <button
+                class="menu-button"
+                type="button"
+                popovertarget="site-menu"
+                popovertargetaction="toggle"
+                aria-controls="site-menu"
+                aria-expanded="false"
+            >
+                <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/>
+                </svg>
+                <span>Меню</span>
+            </button>
+            <ul id="site-menu" class="menu site-menu" popover="auto">
+                <li><a class="menu_link" href="index.html">Главная</a></li>
+                <li><a class="menu_link" href="tariffs.html">Тарифы</a></li>
+                <li><a class="menu_link is-active" id="nav-basket-link" href="basket.html" aria-current="page">Корзина (0)</a></li>
+                <li><a class="menu_link" href="bookings.html">Мои брони</a></li>
+            </ul>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+    <section id="order-section" class="body_form">
+        <div class="form-card">
+            <h1 class="signup_head">Данные клиента</h1>
+            <div id="order-alert" class="form-alert" hidden role="alert"></div>
+            <form id="order-form" class="app-form" novalidate>
+                <div class="field">
+                    <label for="order-fio">ФИО <span class="req-mark" aria-hidden="true">*</span></label>
+                    <input
+                        type="text"
+                        id="order-fio"
+                        name="fio"
+                        required
+                        maxlength="100"
+                        autocomplete="name"
+                        enterkeyhint="next"
+                        data-error="order-fio-error"
+                    >
+                    <div id="order-fio-error" class="error-msg">
+                        <span role="img" aria-label="Ошибка">!</span> Укажите фамилию, имя и отчество (до 100 символов).
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="order-phone">Телефон <span class="req-mark" aria-hidden="true">*</span></label>
+                    <span id="order-phone-hint" class="hint">Например: +7 (999) 123-45-67</span>
+                    <input
+                        type="tel"
+                        id="order-phone"
+                        name="phone"
+                        required
+                        maxlength="20"
+                        autocomplete="tel"
+                        enterkeyhint="next"
+                        aria-describedby="order-phone-hint"
+                        data-error="order-phone-error"
+                    >
+                    <div id="order-phone-error" class="error-msg">
+                        <span role="img" aria-label="Ошибка">!</span> Укажите контактный телефон (до 20 символов).
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="order-email">Email</label>
+                    <span id="order-email-hint" class="hint">Необязательно, формат: you@example.com</span>
+                    <input
+                        type="email"
+                        id="order-email"
+                        name="email"
+                        maxlength="60"
+                        autocomplete="email"
+                        autocorrect="off"
+                        spellcheck="false"
+                        enterkeyhint="next"
+                        aria-describedby="order-email-hint"
+                        data-error="order-email-error"
+                    >
+                    <div id="order-email-error" class="error-msg">
+                        <span role="img" aria-label="Ошибка">!</span> Введите адрес электронной почты в формате you@example.com.
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="order-birthday">Дата рождения</label>
+                    <span id="order-birthday-hint" class="hint">Необязательно; для ночных пакетов требуется 18+</span>
+                    <input
+                        type="date"
+                        id="order-birthday"
+                        name="birthday"
+                        autocomplete="bday"
+                        aria-describedby="order-birthday-hint"
+                        data-error="order-birthday-error"
+                    >
+                    <div id="order-birthday-error" class="error-msg">
+                        <span role="img" aria-label="Ошибка">!</span> Проверьте дату рождения.
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="order-start">Дата и время начала игры <span class="req-mark" aria-hidden="true">*</span></label>
+                    <span id="order-start-hint" class="hint">Не раньше текущего времени</span>
+                    <input
+                        type="datetime-local"
+                        id="order-start"
+                        name="start"
+                        required
+                        aria-describedby="order-start-hint"
+                        data-error="order-start-error"
+                    >
+                    <div id="order-start-error" class="error-msg">
+                        <span role="img" aria-label="Ошибка">!</span> Выберите дату и время начала игры не раньше текущего момента.
+                    </div>
+                </div>
+
+                <button type="submit" id="order-submit-btn" class="button_entry_reg button-full">Забронировать</button>
+            </form>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <p><a class="footer-phone" href="tel:+78362552020">Бронирование по телефону: +7 (8362) 55-20-20</a></p>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const { callApi, escapeHtml, formatMoney } = window.ClubApi;
+    const section = document.getElementById('order-section');
+    const form = document.getElementById('order-form');
+    const alertBox = document.getElementById('order-alert');
+    const submitBtn = document.getElementById('order-submit-btn');
+
+    const pad = (n) => String(n).padStart(2, '0');
+    const toLocalInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const startInput = document.getElementById('order-start');
+    startInput.min = toLocalInput(new Date());
+    startInput.value = toLocalInput(new Date(Date.now() + 3600000));
+
+    try {
+        const [basketRes, profileRes] = await Promise.all([
+            callApi('basket', {}, 'GET'),
+            callApi('clientProfile', {}, 'GET')
+        ]);
+        const items = basketRes.basket || [];
+        window.updateHeaderBasketCount(items.length);
+
+        if (!items.length) {
+            section.innerHTML = `
+                <div class="message-card">
+                    <h1>Корзина пуста</h1>
+                    <p>Чтобы оформить бронь, сначала добавьте хотя бы один тариф из каталога.</p>
+                    <p class="message-actions"><a class="btn-primary" href="tariffs.html">Перейти к тарифам</a></p>
+                </div>
+            `;
+            return;
+        }
+
+        if (profileRes && profileRes.profile) {
+            const p = profileRes.profile;
+            if (p.ФИО) document.getElementById('order-fio').value = p.ФИО;
+            if (p.Телефон) document.getElementById('order-phone').value = p.Телефон;
+            if (p.Email) document.getElementById('order-email').value = p.Email;
+            if (p.ДатаРождения) document.getElementById('order-birthday').value = p.ДатаРождения;
+        }
+    } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.hidden = false;
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        alertBox.hidden = true;
+        if (!window.ClubFormValidation.validateForm(form)) return;
+
+        submitBtn.disabled = true;
+        const fio = document.getElementById('order-fio').value.trim();
+        const phone = document.getElementById('order-phone').value.trim();
+        const email = document.getElementById('order-email').value.trim();
+        const birthday = document.getElementById('order-birthday').value.trim();
+        const start = document.getElementById('order-start').value.trim();
+
+        try {
+            const res = await callApi('createOrder', { fio, phone, email, birthday, start }, 'POST');
+            if (!res.ok) throw new Error(res.error || 'Не удалось оформить бронь');
+            window.updateHeaderBasketCount(0);
+            section.innerHTML = `
+                <div class="message-card message-success" role="status">
+                    <h1>Бронь оформлена</h1>
+                    <p>Спасибо, ${escapeHtml(fio)}! Бронь оформлена на сумму <strong>${escapeHtml(formatMoney(res.total))} руб.</strong> Администратор зоны уже закреплен за вашим заказом.</p>
+                    <div class="message-actions">
+                        <a class="btn-primary" href="bookings.html">Мои брони</a>
+                        <a class="check_link" href="tariffs.html">Вернуться к тарифам</a>
+                    </div>
+                </div>
+            `;
+        } catch (err) {
+            alertBox.textContent = err.message;
+            alertBox.hidden = false;
+            submitBtn.disabled = false;
+        }
+    });
+});
+</script>
+</body>
+</html>

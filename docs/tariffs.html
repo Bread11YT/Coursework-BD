@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тарифы — Компьютерный клуб «Пиксель»</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="config.js" defer></script>
+    <script src="api.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+    <div class="topfon" aria-hidden="true"></div>
+    <nav class="site-nav" aria-label="Основная навигация">
+        <div class="nav-inner">
+            <button
+                class="menu-button"
+                type="button"
+                popovertarget="site-menu"
+                popovertargetaction="toggle"
+                aria-controls="site-menu"
+                aria-expanded="false"
+            >
+                <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/>
+                </svg>
+                <span>Меню</span>
+            </button>
+            <ul id="site-menu" class="menu site-menu" popover="auto">
+                <li><a class="menu_link" href="index.html">Главная</a></li>
+                <li><a class="menu_link is-active" href="tariffs.html" aria-current="page">Тарифы</a></li>
+                <li><a class="menu_link" id="nav-basket-link" href="basket.html">Корзина (0)</a></li>
+                <li><a class="menu_link" href="bookings.html">Мои брони</a></li>
+            </ul>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="body_form">
+        <h1 id="tariffs-caption" class="signup_head">Игровые зоны</h1>
+        <nav id="zone-filter" class="zone-filter" aria-label="Фильтр тарифов по игровым зонам"></nav>
+    </section>
+
+    <div id="tariffs-content">
+        <div class="message-card"><p>Загрузка тарифов...</p></div>
+    </div>
+</main>
+
+<footer class="site-footer">
+    <p><a class="footer-phone" href="tel:+78362552020">Бронирование по телефону: +7 (8362) 55-20-20</a></p>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const { callApi, escapeHtml, formatMoney } = window.ClubApi;
+    const params = new URLSearchParams(window.location.search);
+    const activeZone = Number(params.get('zone') || 0);
+    const filterNav = document.getElementById('zone-filter');
+    const contentBox = document.getElementById('tariffs-content');
+
+    try {
+        const data = await callApi('bootstrap', { zone: activeZone }, 'GET');
+        if (!data.ok) throw new Error(data.error || 'Ошибка загрузки тарифов');
+
+        window.updateHeaderBasketCount(data.basket.length);
+
+        const filterLinks = [
+            `<a class="check_link${activeZone === 0 ? ' is-active' : ''}" href="tariffs.html"${activeZone === 0 ? ' aria-current="true"' : ''}>Все тарифы</a>`
+        ];
+        data.zones.forEach((z) => {
+            const zId = Number(z.КодЗоны);
+            const isAct = activeZone === zId;
+            filterLinks.push(
+                `<a class="check_link${isAct ? ' is-active' : ''}" href="tariffs.html?zone=${zId}"${isAct ? ' aria-current="true"' : ''}>${escapeHtml(z.НазваниеЗоны)}</a>`
+            );
+        });
+        filterNav.innerHTML = filterLinks.join('');
+
+        if (!data.tariffs.length) {
+            contentBox.innerHTML = '<div class="message-card"><p>Для выбранной игровой зоны тарифы пока не добавлены.</p></div>';
+            return;
+        }
+
+        const rowsHtml = data.tariffs.map((t, idx) => `
+            <tr>
+                <td class="col-center">${idx + 1}</td>
+                <th scope="row" class="tariff-name-cell">
+                    <span class="tariff-title">${escapeHtml(t.НазваниеТарифа)}</span>
+                    ${t.Описание ? `<span class="tariff-desc">${escapeHtml(t.Описание)}</span>` : ''}
+                </th>
+                <td>${escapeHtml(t.НазваниеЗоны)}</td>
+                <td class="col-center">${Number(t.ДлительностьЧасов)}</td>
+                <td class="col-center col-price">${escapeHtml(formatMoney(t.СтоимостьТарифа))}</td>
+                <td class="col-center">
+                    <button type="button" class="button add-tariff-btn" data-id="${Number(t.КодТарифа)}">Добавить</button>
+                </td>
+            </tr>
+        `).join('');
+
+        contentBox.innerHTML = `
+            <div tabindex="0" role="region" aria-labelledby="tariffs-caption" class="table-wrapper">
+                <table class="table table-tariffs">
+                    <thead>
+                        <tr>
+                            <th scope="col">№</th>
+                            <th scope="col">Наименование тарифа</th>
+                            <th scope="col">Зона</th>
+                            <th scope="col">Часов</th>
+                            <th scope="col">Стоимость, руб.</th>
+                            <th scope="col">Запись</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            </div>
+        `;
+
+        contentBox.querySelectorAll('.add-tariff-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                try {
+                    const res = await callApi('addToBasket', { tariffId: Number(btn.dataset.id) }, 'POST');
+                    if (!res.ok) throw new Error(res.error || 'Не удалось добавить тариф');
+                    window.location.href = 'basket.html';
+                } catch (err) {
+                    alert(err.message);
+                    btn.disabled = false;
+                }
+            });
+        });
+    } catch (err) {
+        contentBox.innerHTML = `<div class="message-card message-error"><h1>Ошибка</h1><p>${escapeHtml(err.message)}</p></div>`;
+    }
+});
+</script>
+</body>
+</html>

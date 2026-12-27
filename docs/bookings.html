@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои брони — Компьютерный клуб «Пиксель»</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="config.js" defer></script>
+    <script src="api.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+    <div class="topfon" aria-hidden="true"></div>
+    <nav class="site-nav" aria-label="Основная навигация">
+        <div class="nav-inner">
+            <button
+                class="menu-button"
+                type="button"
+                popovertarget="site-menu"
+                popovertargetaction="toggle"
+                aria-controls="site-menu"
+                aria-expanded="false"
+            >
+                <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/>
+                </svg>
+                <span>Меню</span>
+            </button>
+            <ul id="site-menu" class="menu site-menu" popover="auto">
+                <li><a class="menu_link" href="index.html">Главная</a></li>
+                <li><a class="menu_link" href="tariffs.html">Тарифы</a></li>
+                <li><a class="menu_link" id="nav-basket-link" href="basket.html">Корзина (0)</a></li>
+                <li><a class="menu_link is-active" href="bookings.html" aria-current="page">Мои брони</a></li>
+            </ul>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="body_form">
+        <h1 id="bookings-caption" class="signup_head">Мои брони</h1>
+    </section>
+
+    <div id="bookings-content">
+        <div class="message-card"><p>Загрузка списка броней...</p></div>
+    </div>
+</main>
+
+<footer class="site-footer">
+    <p><a class="footer-phone" href="tel:+78362552020">Бронирование по телефону: +7 (8362) 55-20-20</a></p>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const { callApi, escapeHtml, formatMoney, formatDateRu } = window.ClubApi;
+    const contentBox = document.getElementById('bookings-content');
+
+    async function loadBookings() {
+        try {
+            const [bookingsRes, basketRes] = await Promise.all([
+                callApi('bookings', {}, 'GET'),
+                callApi('basket', {}, 'GET')
+            ]);
+            if (!bookingsRes.ok) throw new Error(bookingsRes.error || 'Ошибка загрузки броней');
+
+            window.updateHeaderBasketCount((basketRes.basket || []).length);
+            const rows = bookingsRes.bookings || [];
+
+            if (!rows.length) {
+                contentBox.innerHTML = `
+                    <section class="body_form">
+                        <div class="message-card">
+                            <p>У вас пока нет оформленных броней. Перейдите в <a class="check_link" href="tariffs.html">каталог тарифов</a>, чтобы выбрать место.</p>
+                        </div>
+                    </section>
+                `;
+                return;
+            }
+
+            const rowsHtml = rows.map((row, idx) => `
+                <tr>
+                    <td class="col-center">${idx + 1}</td>
+                    <th scope="row" class="tariff-name-cell">${escapeHtml(row.Клиент)}</th>
+                    <td>${escapeHtml(row.НазваниеТарифа)}</td>
+                    <td>${escapeHtml(row.Сотрудник)}</td>
+                    <td class="col-center col-price">${escapeHtml(formatMoney(row.ИтоговаяСтоимость))}</td>
+                    <td class="col-center">${escapeHtml(formatDateRu(row.ДатаБрони))}</td>
+                    <td class="col-center">
+                        <span class="status-badge status-${escapeHtml(row.Статус)}">${escapeHtml(row.Статус)}</span>
+                    </td>
+                    <td class="col-center">
+                        <button type="button" class="button cancel-booking-btn" data-id="${Number(row.КодБрони)}">Отменить</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            contentBox.innerHTML = `
+                <div tabindex="0" role="region" aria-labelledby="bookings-caption" class="table-wrapper">
+                    <table class="table table-bookings">
+                        <thead>
+                            <tr>
+                                <th scope="col">№</th>
+                                <th scope="col">Клиент</th>
+                                <th scope="col">Тариф</th>
+                                <th scope="col">Сотрудник</th>
+                                <th scope="col">Стоимость, руб.</th>
+                                <th scope="col">Дата начала</th>
+                                <th scope="col">Статус</th>
+                                <th scope="col">Отмена</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+            `;
+
+            contentBox.querySelectorAll('.cancel-booking-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    btn.disabled = true;
+                    try {
+                        const res = await callApi('cancelBooking', { bookingId: Number(btn.dataset.id) }, 'POST');
+                        if (!res.ok) throw new Error(res.error || 'Не удалось отменить бронь');
+                        await loadBookings();
+                    } catch (err) {
+                        alert(err.message);
+                        btn.disabled = false;
+                    }
+                });
+            });
+        } catch (err) {
+            contentBox.innerHTML = `<div class="message-card message-error"><h1>Ошибка</h1><p>${escapeHtml(err.message)}</p></div>`;
+        }
+    }
+
+    loadBookings();
+});
+</script>
+</body>
+</html>

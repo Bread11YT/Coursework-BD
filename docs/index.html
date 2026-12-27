@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Главная — Компьютерный клуб «Пиксель»</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="config.js" defer></script>
+    <script src="api.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+    <div class="topfon" aria-hidden="true"></div>
+    <nav class="site-nav" aria-label="Основная навигация">
+        <div class="nav-inner">
+            <button
+                class="menu-button"
+                type="button"
+                popovertarget="site-menu"
+                popovertargetaction="toggle"
+                aria-controls="site-menu"
+                aria-expanded="false"
+            >
+                <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/>
+                </svg>
+                <span>Меню</span>
+            </button>
+            <ul id="site-menu" class="menu site-menu" popover="auto">
+                <li><a class="menu_link is-active" href="index.html" aria-current="page">Главная</a></li>
+                <li><a class="menu_link" href="tariffs.html">Тарифы</a></li>
+                <li><a class="menu_link" id="nav-basket-link" href="basket.html">Корзина (0)</a></li>
+                <li><a class="menu_link" href="bookings.html">Мои брони</a></li>
+            </ul>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="hero-card">
+        <h1 class="hero-title">Компьютерный клуб «Пиксель»</h1>
+        <p class="hero-subtitle">
+            Игровые компьютеры, зоны повышенного комфорта и приставки PlayStation 5 с онлайн-бронированием тарифов.
+        </p>
+        <ul id="zones-badges" class="zone-badges" aria-label="Доступные игровые зоны"></ul>
+    </section>
+
+    <section class="body_form home-status">
+        <p id="auth-status-box" class="auth-status">Загрузка состояния профиля...</p>
+        <p class="home-cta">
+            <a class="check_link" href="tariffs.html">Перейти к каталогу тарифов</a>
+        </p>
+    </section>
+
+    <section class="sheets-panel" aria-labelledby="sheets-status-heading">
+        <h2 id="sheets-status-heading" class="sheets-panel-title">Подключение к Google Таблицам</h2>
+        <p id="sheets-status-text" class="hint">Проверка режима работы...</p>
+        <div id="sheets-connect-box" hidden>
+            <form id="gas-connect-form" class="sheets-inline-form">
+                <label class="visually-hidden" for="gas-url-input">URL веб-приложения Google Apps Script</label>
+                <input
+                    type="url"
+                    id="gas-url-input"
+                    placeholder="https://script.google.com/macros/s/.../exec"
+                    autocomplete="off"
+                >
+                <button type="submit" class="button">Подключить Google Таблицу</button>
+            </form>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <p><a class="footer-phone" href="tel:+78362552020">Бронирование по телефону: +7 (8362) 55-20-20</a></p>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const { callApi, escapeHtml, getStoredUser, clearSession, getGasUrl, setGasUrlOverride } = window.ClubApi;
+    const zonesBox = document.getElementById('zones-badges');
+    const authBox = document.getElementById('auth-status-box');
+    const sheetsText = document.getElementById('sheets-status-text');
+    const connectBox = document.getElementById('sheets-connect-box');
+    const connectForm = document.getElementById('gas-connect-form');
+    const gasInput = document.getElementById('gas-url-input');
+
+    const renderAuth = (user) => {
+        if (user && user.login) {
+            authBox.innerHTML = `Вы вошли на сайт как <strong>${escapeHtml(user.login)}</strong> (<button type="button" id="logout-btn" class="logout_link">выход</button>)`;
+            document.getElementById('logout-btn').addEventListener('click', () => {
+                clearSession();
+                renderAuth(null);
+            });
+        } else {
+            authBox.innerHTML = `Для сохранения истории броней в личном профиле <a class="check_link" href="login.html">войдите на сайт</a> или <a class="check_link" href="register.html">зарегистрируйтесь</a>. Вы также можете выбрать тариф и оформить бронь без регистрации.`;
+        }
+    };
+
+    const updateSheetsBanner = (isDemo) => {
+        const backendMode = window.CLUB_CONFIG ? window.CLUB_CONFIG.backendMode : '';
+        if (backendMode === 'cloudflare') {
+            document.getElementById('sheets-status-heading').textContent = 'База данных Cloudflare D1';
+            sheetsText.textContent = 'Сайт работает на Cloudflare Workers и подключён к реляционной SQL-базе данных Cloudflare D1.';
+            connectBox.hidden = true;
+            return;
+        }
+        const currentUrl = getGasUrl();
+        const sheetUrl = window.CLUB_CONFIG ? window.CLUB_CONFIG.spreadsheetUrl : '#';
+        if (isDemo || !currentUrl) {
+            sheetsText.innerHTML = `Сейчас работает локальный демо-режим браузера. Чтобы данные сохранялись в вашу <a class="check_link" href="${escapeHtml(sheetUrl)}" target="_blank" rel="noopener">Google Таблицу</a>, вставьте URL веб-приложения Google Apps Script ниже (или в <code>docs/config.js</code>).`;
+            connectBox.hidden = false;
+        } else {
+            sheetsText.innerHTML = `Подключено к <a class="check_link" href="${escapeHtml(sheetUrl)}" target="_blank" rel="noopener">Google Таблице</a> через Google Apps Script. <button type="button" id="reset-gas-btn" class="check_link">Изменить URL</button>`;
+            connectBox.hidden = true;
+            document.getElementById('reset-gas-btn')?.addEventListener('click', () => {
+                gasInput.value = currentUrl;
+                connectBox.hidden = false;
+            });
+        }
+    };
+
+    connectForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        setGasUrlOverride(gasInput.value);
+        window.location.reload();
+    });
+
+    renderAuth(getStoredUser());
+
+    try {
+        const data = await callApi('bootstrap', { zone: 0 }, 'GET');
+        if (!data.ok) throw new Error(data.error || 'Ошибка загрузки');
+        window.updateHeaderBasketCount(data.basket.length);
+        if (data.user) renderAuth(data.user);
+        updateSheetsBanner(Boolean(data.demo));
+
+        zonesBox.innerHTML = data.zones.map((z) => `
+            <li class="zone-badge">
+                <a href="tariffs.html?zone=${Number(z.КодЗоны)}">
+                    <strong>${escapeHtml(z.НазваниеЗоны)}</strong>
+                    <span>${Number(z.КоличествоМест)} мест</span>
+                </a>
+            </li>
+        `).join('');
+    } catch (err) {
+        updateSheetsBanner(true);
+        authBox.textContent = 'Не удалось загрузить данные: ' + err.message;
+    }
+});
+</script>
+</body>
+</html>

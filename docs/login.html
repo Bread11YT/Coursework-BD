@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — Компьютерный клуб «Пиксель»</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="config.js" defer></script>
+    <script src="api.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+    <div class="topfon" aria-hidden="true"></div>
+    <nav class="site-nav" aria-label="Основная навигация">
+        <div class="nav-inner">
+            <button
+                class="menu-button"
+                type="button"
+                popovertarget="site-menu"
+                popovertargetaction="toggle"
+                aria-controls="site-menu"
+                aria-expanded="false"
+            >
+                <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/>
+                </svg>
+                <span>Меню</span>
+            </button>
+            <ul id="site-menu" class="menu site-menu" popover="auto">
+                <li><a class="menu_link" href="index.html">Главная</a></li>
+                <li><a class="menu_link" href="tariffs.html">Тарифы</a></li>
+                <li><a class="menu_link" id="nav-basket-link" href="basket.html">Корзина (0)</a></li>
+                <li><a class="menu_link" href="bookings.html">Мои брони</a></li>
+            </ul>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="body_form">
+        <div class="form-card">
+            <h1 class="signup_head">Вход на сайт</h1>
+            <div id="login-alert" class="form-alert" hidden role="alert"></div>
+            <form id="login-form" class="app-form" novalidate>
+                <div class="field">
+                    <label for="login-username">Логин <span class="req-mark" aria-hidden="true">*</span></label>
+                    <input
+                        type="text"
+                        id="login-username"
+                        name="login"
+                        required
+                        maxlength="30"
+                        autocomplete="username"
+                        autocorrect="off"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        enterkeyhint="next"
+                        data-error="login-username-error"
+                    >
+                    <div id="login-username-error" class="error-msg">
+                        <span role="img" aria-label="Ошибка">!</span> Введите логин.
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="login-password">Пароль <span class="req-mark" aria-hidden="true">*</span></label>
+                    <div class="password-wrap">
+                        <input
+                            type="password"
+                            id="login-password"
+                            name="password"
+                            required
+                            maxlength="30"
+                            autocomplete="current-password"
+                            enterkeyhint="done"
+                            data-error="login-password-error"
+                        >
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            aria-pressed="false"
+                            aria-label="Показать пароль"
+                            data-toggle-password="login-password"
+                        >Показать</button>
+                    </div>
+                    <div id="login-password-error" class="error-msg">
+                        <span role="img" aria-label="Ошибка">!</span> Введите пароль.
+                    </div>
+                </div>
+
+                <button type="submit" id="login-submit-btn" class="button_entry_reg">Войти</button>
+            </form>
+            <p class="form-footer-link">
+                Нет учетной записи? <a class="check_link" href="register.html">Зарегистрироваться</a>
+            </p>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <p><a class="footer-phone" href="tel:+78362552020">Бронирование по телефону: +7 (8362) 55-20-20</a></p>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const { callApi, saveSession, getStoredUser } = window.ClubApi;
+    if (getStoredUser()) {
+        window.location.href = 'index.html';
+        return;
+    }
+
+    callApi('basket', {}, 'GET').then((r) => {
+        if (r && r.basket) window.updateHeaderBasketCount(r.basket.length);
+    }).catch(() => {});
+
+    const form = document.getElementById('login-form');
+    const alertBox = document.getElementById('login-alert');
+    const btn = document.getElementById('login-submit-btn');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        alertBox.hidden = true;
+        if (!window.ClubFormValidation.validateForm(form)) return;
+
+        btn.disabled = true;
+        try {
+            const res = await callApi('login', {
+                login: document.getElementById('login-username').value.trim(),
+                password: document.getElementById('login-password').value
+            }, 'POST');
+            if (!res.ok) throw new Error(res.error || 'Неверный логин или пароль');
+            saveSession(res.authToken, res.user);
+            window.location.href = 'index.html';
+        } catch (err) {
+            alertBox.textContent = err.message;
+            alertBox.hidden = false;
+            btn.disabled = false;
+        }
+    });
+});
+</script>
+</body>
+</html>

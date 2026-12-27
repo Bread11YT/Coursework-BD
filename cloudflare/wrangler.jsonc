@@ -1,0 +1,30 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "pixel-club",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../docs",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api", "/api/*", "/config.js"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "computer-club",
+      "database_id": "e4ca9b80-7dea-40b0-bfa1-3a0164ec28d5"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  }
+}
